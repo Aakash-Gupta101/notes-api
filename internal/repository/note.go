@@ -31,7 +31,11 @@ func (r *noteRepository) Create(ctx context.Context, note *model.Note) error {
 
 func (r *noteRepository) List(ctx context.Context, search string) ([]model.Note, error) {
 	notes := []model.Note{}
-	err := r.db.WithContext(ctx).Find(&notes).Error
+	query := r.db.WithContext(ctx).Order("created_at DESC")
+	if search != "" {
+		query = query.Where("title ILIKE ?", "%"+search+"%")
+	}
+	err := query.Find(&notes).Error
 	return notes, err
 }
 
