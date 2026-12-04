@@ -8,7 +8,10 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/Aakash-Gupta101/notes-api/internal/config"
+	"github.com/Aakash-Gupta101/notes-api/internal/handler"
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
+	"github.com/Aakash-Gupta101/notes-api/internal/repository"
+	"github.com/Aakash-Gupta101/notes-api/internal/service"
 )
 
 func main() {
@@ -25,8 +28,11 @@ func main() {
 		log.Fatalf("migrate: %v", err)
 	}
 
+	notes := handler.NewNoteHandler(service.NewNoteService(repository.NewNoteRepository(db)))
+
 	r := gin.Default()
-	r.Group("/api/v1")
+	r.NoRoute(handler.RouteNotFound)
+	notes.RegisterRoutes(r.Group("/api/v1"))
 
 	log.Printf("listening on :%s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {
