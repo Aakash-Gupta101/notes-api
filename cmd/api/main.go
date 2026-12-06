@@ -9,6 +9,7 @@ import (
 
 	"github.com/Aakash-Gupta101/notes-api/internal/config"
 	"github.com/Aakash-Gupta101/notes-api/internal/handler"
+	"github.com/Aakash-Gupta101/notes-api/internal/middleware"
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
 	"github.com/Aakash-Gupta101/notes-api/internal/repository"
 	"github.com/Aakash-Gupta101/notes-api/internal/service"
@@ -30,7 +31,8 @@ func main() {
 
 	notes := handler.NewNoteHandler(service.NewNoteService(repository.NewNoteRepository(db)))
 
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.Logger(), middleware.Recovery(), middleware.ErrorHandler())
 	r.NoRoute(handler.RouteNotFound)
 	notes.RegisterRoutes(r.Group("/api/v1"))
 

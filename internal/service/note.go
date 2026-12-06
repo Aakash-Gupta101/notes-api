@@ -9,9 +9,10 @@ import (
 )
 
 type NoteInput struct {
-	Title  string
-	Body   string
-	Pinned bool
+	Title    string
+	Body     string
+	Pinned   bool
+	Priority string
 }
 
 type NoteService struct {
@@ -23,7 +24,7 @@ func NewNoteService(repo repository.NoteRepository) *NoteService {
 }
 
 func (s *NoteService) Create(ctx context.Context, in NoteInput) (*model.Note, error) {
-	note := &model.Note{Title: in.Title, Body: in.Body, Pinned: in.Pinned}
+	note := &model.Note{Title: in.Title, Body: in.Body, Pinned: in.Pinned, Priority: priorityOrDefault(in.Priority)}
 	if err := s.repo.Create(ctx, note); err != nil {
 		return nil, err
 	}
@@ -46,6 +47,7 @@ func (s *NoteService) Update(ctx context.Context, id uint, in NoteInput) (*model
 	note.Title = in.Title
 	note.Body = in.Body
 	note.Pinned = in.Pinned
+	note.Priority = priorityOrDefault(in.Priority)
 	if err := s.repo.Update(ctx, note); err != nil {
 		return nil, err
 	}
@@ -54,4 +56,11 @@ func (s *NoteService) Update(ctx context.Context, id uint, in NoteInput) (*model
 
 func (s *NoteService) Delete(ctx context.Context, id uint) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func priorityOrDefault(p string) string {
+	if p == "" {
+		return "medium"
+	}
+	return p
 }
