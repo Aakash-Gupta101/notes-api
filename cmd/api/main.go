@@ -75,6 +75,10 @@ func main() {
 	)
 	r.NoRoute(handler.RouteNotFound)
 	health.RegisterRoutes(r)
+	r.GET("/slow", func(c *gin.Context) {
+		time.Sleep(5 * time.Second)
+		c.JSON(http.StatusOK, gin.H{"status": "done"})
+	})
 	api := r.Group("/api/v1")
 	auth.RegisterRoutes(api, authRequired, middleware.RateLimit(5))
 	notes.RegisterRoutes(api.Group("", authRequired))
