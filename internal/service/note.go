@@ -31,6 +31,9 @@ func NewNoteService(repo NoteRepository) *NoteService {
 }
 
 func (s *NoteService) Create(ctx context.Context, userID uint, in NoteInput) (*model.Note, error) {
+	if err := validateNote(in); err != nil {
+		return nil, err
+	}
 	note := &model.Note{UserID: userID, Title: in.Title, Body: in.Body, Pinned: in.Pinned, Priority: priorityOrDefault(in.Priority)}
 	if err := s.repo.Create(ctx, note); err != nil {
 		return nil, err
@@ -54,6 +57,9 @@ func (s *NoteService) Get(ctx context.Context, userID, id uint) (*model.Note, er
 }
 
 func (s *NoteService) Update(ctx context.Context, userID, id uint, in NoteInput) (*model.Note, error) {
+	if err := validateNote(in); err != nil {
+		return nil, err
+	}
 	note, err := s.Get(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -77,6 +83,17 @@ func (s *NoteService) Delete(ctx context.Context, userID uint, role string, id u
 		return model.ErrForbidden
 	}
 	return s.repo.Delete(ctx, id)
+}
+
+func validateNote(in NoteInput) error {
+	if len(strings.TrimSpace(in.Title)) < 2 {
+		return &model.ValidationError{Field: "title", Message: "must have at least 2 non-space characters"}
+	}
+	switch in.Priority {
+	case "", "low", "medium", "high":
+		return nil
+	}
+	return &model.ValidationError{Field: "priority", Message: "must be one of: low medium high"}
 }
 
 func priorityOrDefault(p string) string {
