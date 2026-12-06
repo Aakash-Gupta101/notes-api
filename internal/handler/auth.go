@@ -33,10 +33,10 @@ func NewAuthHandler(auth *service.AuthService, users *service.UserService) *Auth
 	return &AuthHandler{auth: auth, users: users}
 }
 
-func (h *AuthHandler) RegisterRoutes(rg *gin.RouterGroup, authRequired gin.HandlerFunc) {
+func (h *AuthHandler) RegisterRoutes(rg *gin.RouterGroup, authRequired, loginLimit gin.HandlerFunc) {
 	auth := rg.Group("/auth")
 	auth.POST("/register", h.register)
-	auth.POST("/login", h.login)
+	auth.POST("/login", loginLimit, h.login)
 	auth.POST("/refresh", h.refresh)
 	auth.POST("/logout", h.logout)
 	auth.GET("/me", authRequired, h.me)
