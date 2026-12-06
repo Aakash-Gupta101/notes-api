@@ -14,6 +14,8 @@ type Config struct {
 	JWTSecret          string
 	CORSAllowedOrigins []string
 	TrustedProxies     []string
+	AppEnv             string
+	LogLevel           string
 }
 
 func Load() (Config, error) {
@@ -25,9 +27,17 @@ func Load() (Config, error) {
 		JWTSecret:          os.Getenv("JWT_SECRET"),
 		CORSAllowedOrigins: splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
 		TrustedProxies:     splitList(os.Getenv("TRUSTED_PROXIES")),
+		AppEnv:             os.Getenv("APP_ENV"),
+		LogLevel:           os.Getenv("LOG_LEVEL"),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "8080"
+	}
+	if cfg.AppEnv == "" {
+		cfg.AppEnv = "development"
+	}
+	if cfg.LogLevel == "" {
+		cfg.LogLevel = "info"
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")

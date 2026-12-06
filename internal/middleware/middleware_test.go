@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
 	"github.com/Aakash-Gupta101/notes-api/pkg/response"
@@ -16,7 +18,7 @@ import (
 func newRouter(handlers ...gin.HandlerFunc) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Recovery(), ErrorHandler())
+	r.Use(Recovery(zap.NewNop()), ErrorHandler(zap.NewNop()))
 	r.Use(handlers...)
 	return r
 }
@@ -180,5 +182,35 @@ func TestCORS(t *testing.T) {
 	w = do(r, http.MethodOptions, "/x", preflight)
 	if w.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Errorf("other origin got CORS headers: %v", w.Header())
+	}
+}
+
+func TestRequestIDAndLogger(t *testing.T) {
+	core, logs := observer.New(zap.InfoLevel)
+	r := newRouter(RequestID(), RequestLogger(zap.New(core)))
+	r.GET("/x", func(c *gin.Context) {
+		c.Set(UserIDKey, uint(7))
+		c.Status(http.StatusTeapot)
+	})
+
+	w := do(r, http.MethodGet, "/x", nil)
+	id := w.Header().Get(RequestIDHeader)
+	if id == "" {
+		t.Fatal("no X-Request-ID header")
+	}
+	if second := do(r, http.MethodGet, "/x", nil).Header().Get(RequestIDHeader); second == id {
+		t.Error("two requests got the same ID")
+	}
+
+	entries := logs.All()
+	if len(entries) != 2 {
+		t.Fatalf("got %d log lines, want 2", len(entries))
+	}
+	fields := entries[0].ContextMap()
+	if fields["request_id"] != id || fields["method"] != "GET" || fields["path"] != "/x" || fields["status"] != int64(418) || fields["user_id"] != uint64(7) {
+		t.Errorf("log fields = %v", fields)
+	}
+	if _, ok := fields["latency"]; !ok {
+		t.Error("no latency field")
 	}
 }

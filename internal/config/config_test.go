@@ -7,7 +7,7 @@ import (
 
 func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	for _, k := range []string{"PORT", "DATABASE_URL", "JWT_SECRET", "CORS_ALLOWED_ORIGINS", "TRUSTED_PROXIES"} {
+	for _, k := range []string{"PORT", "DATABASE_URL", "JWT_SECRET", "CORS_ALLOWED_ORIGINS", "TRUSTED_PROXIES", "APP_ENV", "LOG_LEVEL"} {
 		t.Setenv(k, env[k])
 	}
 }
@@ -47,8 +47,8 @@ func TestLoad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if cfg.Port != "8080" {
-				t.Errorf("port = %q, want default 8080", cfg.Port)
+			if cfg.Port != "8080" || cfg.AppEnv != "development" || cfg.LogLevel != "info" {
+				t.Errorf("defaults = %q %q %q, want 8080 development info", cfg.Port, cfg.AppEnv, cfg.LogLevel)
 			}
 			if !slices.Equal(cfg.CORSAllowedOrigins, []string{"http://a.test", "http://b.test"}) {
 				t.Errorf("origins = %q", cfg.CORSAllowedOrigins)

@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/Aakash-Gupta101/notes-api/internal/middleware"
@@ -54,7 +55,7 @@ func newTestRouter(t *testing.T) *gin.Engine {
 	authRequired := middleware.AuthRequired(authSvc)
 
 	r := gin.New()
-	r.Use(middleware.Recovery(), middleware.ErrorHandler())
+	r.Use(middleware.Recovery(zap.NewNop()), middleware.ErrorHandler(zap.NewNop()))
 	r.NoRoute(RouteNotFound)
 	api := r.Group("/api/v1")
 	NewAuthHandler(authSvc, userSvc).RegisterRoutes(api, authRequired, func(c *gin.Context) { c.Next() })
