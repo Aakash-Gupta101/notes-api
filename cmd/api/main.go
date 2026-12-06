@@ -21,20 +21,23 @@ func main() {
 		log.Fatal(err)
 	}
 
-	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{TranslateError: true})
 	if err != nil {
 		log.Fatalf("connect to database: %v", err)
 	}
-	if err := db.AutoMigrate(&model.Note{}); err != nil {
+	if err := db.AutoMigrate(&model.Note{}, &model.User{}); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
 
 	notes := handler.NewNoteHandler(service.NewNoteService(repository.NewNoteRepository(db)))
+	auth := handler.NewAuthHandler(service.NewAuthService(repository.NewUserRepository(db), cfg.JWTSecret))
 
 	r := gin.New()
 	r.Use(gin.Logger(), middleware.Recovery(), middleware.ErrorHandler())
 	r.NoRoute(handler.RouteNotFound)
-	notes.RegisterRoutes(r.Group("/api/v1"))
+	api := r.Group("/api/v1")
+	notes.RegisterRoutes(api)
+	auth.RegisterRoutes(api)
 
 	log.Printf("listening on :%s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {

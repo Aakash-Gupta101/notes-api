@@ -23,8 +23,12 @@ func ErrorHandler() gin.HandlerFunc {
 		switch {
 		case errors.As(err, &appErr):
 			c.JSON(appErr.Status, response.ErrorResponse{Code: appErr.Code, Message: appErr.Message, Details: appErr.Details})
-		case errors.Is(err, model.ErrNotFound):
+		case errors.Is(err, model.ErrNotFound), errors.Is(err, model.ErrUserNotFound):
 			c.JSON(http.StatusNotFound, response.ErrorResponse{Code: "not_found", Message: err.Error()})
+		case errors.Is(err, model.ErrEmailTaken):
+			c.JSON(http.StatusConflict, response.ErrorResponse{Code: "email_taken", Message: err.Error()})
+		case errors.Is(err, model.ErrInvalidCredentials):
+			c.JSON(http.StatusUnauthorized, response.ErrorResponse{Code: "invalid_credentials", Message: err.Error()})
 		default:
 			log.Printf("internal error: %v", err)
 			c.JSON(http.StatusInternalServerError, internalError)
