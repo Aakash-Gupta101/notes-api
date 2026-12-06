@@ -60,6 +60,9 @@ func main() {
 	health := handler.NewHealthHandler(sqlDB)
 	authRequired := middleware.AuthRequired(authSvc)
 
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	r := gin.New()
 	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
 		log.Fatal("trusted proxies", zap.Error(err))
