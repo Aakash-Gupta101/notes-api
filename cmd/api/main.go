@@ -34,7 +34,6 @@ func main() {
 	r := gin.New()
 	r.Use(gin.Logger(), middleware.Recovery(), middleware.ErrorHandler())
 	r.NoRoute(handler.RouteNotFound)
-	r.GET("/panic", func(c *gin.Context) { panic("test panic") })
 	notes.RegisterRoutes(r.Group("/api/v1"))
 
 	log.Printf("listening on :%s", cfg.Port)
