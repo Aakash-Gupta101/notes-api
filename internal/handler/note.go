@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/Aakash-Gupta101/notes-api/internal/middleware"
 	"github.com/Aakash-Gupta101/notes-api/internal/service"
 	"github.com/Aakash-Gupta101/notes-api/pkg/response"
 )
@@ -45,7 +46,7 @@ func (h *NoteHandler) create(c *gin.Context) {
 		c.Error(bindError(err))
 		return
 	}
-	note, err := h.svc.Create(c.Request.Context(), req.toInput())
+	note, err := h.svc.Create(c.Request.Context(), c.GetUint(middleware.UserIDKey), req.toInput())
 	if err != nil {
 		c.Error(err)
 		return
@@ -54,7 +55,7 @@ func (h *NoteHandler) create(c *gin.Context) {
 }
 
 func (h *NoteHandler) list(c *gin.Context) {
-	notes, err := h.svc.List(c.Request.Context(), c.Query("search"))
+	notes, err := h.svc.List(c.Request.Context(), c.GetUint(middleware.UserIDKey), c.Query("search"))
 	if err != nil {
 		c.Error(err)
 		return
@@ -67,7 +68,7 @@ func (h *NoteHandler) get(c *gin.Context) {
 	if !ok {
 		return
 	}
-	note, err := h.svc.Get(c.Request.Context(), id)
+	note, err := h.svc.Get(c.Request.Context(), c.GetUint(middleware.UserIDKey), id)
 	if err != nil {
 		c.Error(err)
 		return
@@ -85,7 +86,7 @@ func (h *NoteHandler) update(c *gin.Context) {
 		c.Error(bindError(err))
 		return
 	}
-	note, err := h.svc.Update(c.Request.Context(), id, req.toInput())
+	note, err := h.svc.Update(c.Request.Context(), c.GetUint(middleware.UserIDKey), id, req.toInput())
 	if err != nil {
 		c.Error(err)
 		return
@@ -98,7 +99,7 @@ func (h *NoteHandler) delete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.svc.Delete(c.Request.Context(), id); err != nil {
+	if err := h.svc.Delete(c.Request.Context(), c.GetUint(middleware.UserIDKey), c.GetString(middleware.RoleKey), id); err != nil {
 		c.Error(err)
 		return
 	}

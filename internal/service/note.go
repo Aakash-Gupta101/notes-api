@@ -9,7 +9,7 @@ import (
 
 type NoteRepository interface {
 	Create(ctx context.Context, note *model.Note) error
-	List(ctx context.Context, search string) ([]model.Note, error)
+	List(ctx context.Context, userID uint, search string) ([]model.Note, error)
 	GetByID(ctx context.Context, id uint) (*model.Note, error)
 	Update(ctx context.Context, note *model.Note) error
 	Delete(ctx context.Context, id uint) error
@@ -30,24 +30,31 @@ func NewNoteService(repo NoteRepository) *NoteService {
 	return &NoteService{repo: repo}
 }
 
-func (s *NoteService) Create(ctx context.Context, in NoteInput) (*model.Note, error) {
-	note := &model.Note{Title: in.Title, Body: in.Body, Pinned: in.Pinned, Priority: priorityOrDefault(in.Priority)}
+func (s *NoteService) Create(ctx context.Context, userID uint, in NoteInput) (*model.Note, error) {
+	note := &model.Note{UserID: userID, Title: in.Title, Body: in.Body, Pinned: in.Pinned, Priority: priorityOrDefault(in.Priority)}
 	if err := s.repo.Create(ctx, note); err != nil {
 		return nil, err
 	}
 	return note, nil
 }
 
-func (s *NoteService) List(ctx context.Context, search string) ([]model.Note, error) {
-	return s.repo.List(ctx, strings.TrimSpace(search))
+func (s *NoteService) List(ctx context.Context, userID uint, search string) ([]model.Note, error) {
+	return s.repo.List(ctx, userID, strings.TrimSpace(search))
 }
 
-func (s *NoteService) Get(ctx context.Context, id uint) (*model.Note, error) {
-	return s.repo.GetByID(ctx, id)
-}
-
-func (s *NoteService) Update(ctx context.Context, id uint, in NoteInput) (*model.Note, error) {
+func (s *NoteService) Get(ctx context.Context, userID, id uint) (*model.Note, error) {
 	note, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if note.UserID != userID {
+		return nil, model.ErrForbidden
+	}
+	return note, nil
+}
+
+func (s *NoteService) Update(ctx context.Context, userID, id uint, in NoteInput) (*model.Note, error) {
+	note, err := s.Get(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +68,14 @@ func (s *NoteService) Update(ctx context.Context, id uint, in NoteInput) (*model
 	return note, nil
 }
 
-func (s *NoteService) Delete(ctx context.Context, id uint) error {
+func (s *NoteService) Delete(ctx context.Context, userID uint, role string, id uint) error {
+	note, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if note.UserID != userID && role != "admin" {
+		return model.ErrForbidden
+	}
 	return s.repo.Delete(ctx, id)
 }
 

@@ -25,19 +25,26 @@ func main() {
 	if err != nil {
 		log.Fatalf("connect to database: %v", err)
 	}
-	if err := db.AutoMigrate(&model.Note{}, &model.User{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Note{}, &model.RefreshToken{}); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
 
+	userRepo := repository.NewUserRepository(db)
+	authSvc := service.NewAuthService(userRepo, repository.NewRefreshTokenRepository(db), cfg.JWTSecret)
+	userSvc := service.NewUserService(userRepo)
+
 	notes := handler.NewNoteHandler(service.NewNoteService(repository.NewNoteRepository(db)))
-	auth := handler.NewAuthHandler(service.NewAuthService(repository.NewUserRepository(db), cfg.JWTSecret))
+	auth := handler.NewAuthHandler(authSvc, userSvc)
+	admin := handler.NewAdminHandler(userSvc)
+	authRequired := middleware.AuthRequired(authSvc)
 
 	r := gin.New()
 	r.Use(gin.Logger(), middleware.Recovery(), middleware.ErrorHandler())
 	r.NoRoute(handler.RouteNotFound)
 	api := r.Group("/api/v1")
-	notes.RegisterRoutes(api)
-	auth.RegisterRoutes(api)
+	auth.RegisterRoutes(api, authRequired)
+	notes.RegisterRoutes(api.Group("", authRequired))
+	admin.RegisterRoutes(api.Group("/admin", authRequired, middleware.RequireRole("admin")))
 
 	log.Printf("listening on :%s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {
