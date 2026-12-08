@@ -1,0 +1,33 @@
+package middleware
+
+import (
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/Aakash-Gupta101/notes-api/internal/model"
+	"github.com/Aakash-Gupta101/notes-api/pkg/response"
+)
+
+func ErrorHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Next()
+		if len(c.Errors) == 0 {
+			return
+		}
+		err := c.Errors.Last().Err
+
+		var appErr *response.AppError
+		switch {
+		case errors.As(err, &appErr):
+			c.JSON(appErr.Status, response.ErrorResponse{Code: appErr.Code, Message: appErr.Message, Details: appErr.Details})
+		case errors.Is(err, model.ErrNotFound):
+			c.JSON(http.StatusNotFound, response.ErrorResponse{Code: "not_found", Message: err.Error()})
+		default:
+			log.Printf("internal error: %v", err)
+			c.JSON(http.StatusInternalServerError, internalError)
+		}
+	}
+}
