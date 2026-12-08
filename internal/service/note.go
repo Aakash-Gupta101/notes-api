@@ -5,8 +5,15 @@ import (
 	"strings"
 
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
-	"github.com/Aakash-Gupta101/notes-api/internal/repository"
 )
+
+type NoteRepository interface {
+	Create(ctx context.Context, note *model.Note) error
+	List(ctx context.Context, search string) ([]model.Note, error)
+	GetByID(ctx context.Context, id uint) (*model.Note, error)
+	Update(ctx context.Context, note *model.Note) error
+	Delete(ctx context.Context, id uint) error
+}
 
 type NoteInput struct {
 	Title    string
@@ -16,10 +23,10 @@ type NoteInput struct {
 }
 
 type NoteService struct {
-	repo repository.NoteRepository
+	repo NoteRepository
 }
 
-func NewNoteService(repo repository.NoteRepository) *NoteService {
+func NewNoteService(repo NoteRepository) *NoteService {
 	return &NoteService{repo: repo}
 }
 

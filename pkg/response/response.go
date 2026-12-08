@@ -43,6 +43,8 @@ func fieldMessage(fe validator.FieldError) string {
 		return "must be at least " + fe.Param() + " characters"
 	case "max":
 		return "must be at most " + fe.Param() + " characters"
+	case "email":
+		return "must be a valid email"
 	case "oneof":
 		return "must be one of: " + fe.Param()
 	default:
