@@ -36,3 +36,21 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*model.U
 	}
 	return &user, nil
 }
+
+func (r *UserRepository) GetByID(ctx context.Context, id uint) (*model.User, error) {
+	var user model.User
+	err := r.db.WithContext(ctx).First(&user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, model.ErrUserNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *UserRepository) List(ctx context.Context) ([]model.User, error) {
+	users := []model.User{}
+	err := r.db.WithContext(ctx).Order("id").Find(&users).Error
+	return users, err
+}

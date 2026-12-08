@@ -27,6 +27,10 @@ func ErrorHandler() gin.HandlerFunc {
 			c.JSON(http.StatusNotFound, response.ErrorResponse{Code: "not_found", Message: err.Error()})
 		case errors.Is(err, model.ErrEmailTaken):
 			c.JSON(http.StatusConflict, response.ErrorResponse{Code: "email_taken", Message: err.Error()})
+		case errors.Is(err, model.ErrForbidden):
+			c.JSON(http.StatusForbidden, response.ErrorResponse{Code: "forbidden", Message: err.Error()})
+		case errors.Is(err, model.ErrInvalidRefreshToken):
+			c.JSON(http.StatusUnauthorized, response.ErrorResponse{Code: "invalid_refresh_token", Message: err.Error()})
 		case errors.Is(err, model.ErrInvalidCredentials):
 			c.JSON(http.StatusUnauthorized, response.ErrorResponse{Code: "invalid_credentials", Message: err.Error()})
 		default:

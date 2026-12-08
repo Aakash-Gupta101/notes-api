@@ -21,9 +21,9 @@ func (r *NoteRepository) Create(ctx context.Context, note *model.Note) error {
 	return r.db.WithContext(ctx).Create(note).Error
 }
 
-func (r *NoteRepository) List(ctx context.Context, search string) ([]model.Note, error) {
+func (r *NoteRepository) List(ctx context.Context, userID uint, search string) ([]model.Note, error) {
 	notes := []model.Note{}
-	query := r.db.WithContext(ctx).Order("created_at DESC")
+	query := r.db.WithContext(ctx).Where("user_id = ?", userID).Order("created_at DESC")
 	if search != "" {
 		query = query.Where("title ILIKE ?", "%"+search+"%")
 	}
