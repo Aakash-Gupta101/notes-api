@@ -31,6 +31,9 @@ func useJSONFieldNames() {
 		return
 	}
 	v.RegisterTagNameFunc(func(f reflect.StructField) string {
-		return strings.SplitN(f.Tag.Get("json"), ",", 2)[0]
+		if name := strings.SplitN(f.Tag.Get("json"), ",", 2)[0]; name != "" {
+			return name
+		}
+		return f.Tag.Get("form")
 	})
 }

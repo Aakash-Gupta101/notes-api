@@ -18,6 +18,11 @@ type noteRequest struct {
 	Priority string `json:"priority" binding:"omitempty,oneof=low medium high"`
 }
 
+type listQuery struct {
+	Search string `form:"search"`
+	Sort   string `form:"sort" binding:"omitempty,oneof=newest oldest title"`
+}
+
 func (r noteRequest) toInput() service.NoteInput {
 	return service.NoteInput{Title: r.Title, Body: r.Body, Pinned: r.Pinned, Priority: r.Priority}
 }
@@ -55,7 +60,12 @@ func (h *NoteHandler) create(c *gin.Context) {
 }
 
 func (h *NoteHandler) list(c *gin.Context) {
-	notes, err := h.svc.List(c.Request.Context(), c.GetUint(middleware.UserIDKey), c.Query("search"))
+	var q listQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		c.Error(bindError(err))
+		return
+	}
+	notes, err := h.svc.List(c.Request.Context(), c.GetUint(middleware.UserIDKey), q.Search, q.Sort)
 	if err != nil {
 		c.Error(err)
 		return

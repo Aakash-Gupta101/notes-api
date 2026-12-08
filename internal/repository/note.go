@@ -9,6 +9,12 @@ import (
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
 )
 
+var sortOrders = map[string]string{
+	"newest": "created_at DESC",
+	"oldest": "created_at ASC",
+	"title":  "title ASC",
+}
+
 type NoteRepository struct {
 	db *gorm.DB
 }
@@ -21,9 +27,13 @@ func (r *NoteRepository) Create(ctx context.Context, note *model.Note) error {
 	return r.db.WithContext(ctx).Create(note).Error
 }
 
-func (r *NoteRepository) List(ctx context.Context, userID uint, search string) ([]model.Note, error) {
+func (r *NoteRepository) List(ctx context.Context, userID uint, search, sort string) ([]model.Note, error) {
+	order, ok := sortOrders[sort]
+	if !ok {
+		order = sortOrders["newest"]
+	}
 	notes := []model.Note{}
-	query := r.db.WithContext(ctx).Where("user_id = ?", userID).Order("created_at DESC")
+	query := r.db.WithContext(ctx).Where("user_id = ?", userID).Order(order)
 	if search != "" {
 		query = query.Where("title ILIKE ?", "%"+search+"%")
 	}

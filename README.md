@@ -77,3 +77,11 @@ To stop Postgres: `docker compose down`. Your notes are kept in the `pgdata` vol
 1. In Postman, choose **Import** and select `notes-api.postman_collection.json`.
 2. The collection uses the variable `baseUrl` (default `http://localhost:8080`).
 3. Run the whole collection in order with the **Collection Runner**. Each request checks its own status code. The create request saves the new note's ID for the requests after it.
+
+## govulncheck findings
+
+`govulncheck ./...` (run 2026-12-06):
+
+- `github.com/quic-go/quic-go` v0.59.0 (pulled in by Gin) had GO-2026-5676. **Fixed** by upgrading to v0.59.1.
+- **14 findings in the Go standard library of Go 1.26.4**, all fixed in newer 1.26 patch releases: `net/http` (GO-2026-6859, 6617, 6613, 6612, 6611, 6603, 6089), `crypto/tls` (GO-2026-6607, 6090, 5856), `crypto/x509` (GO-2026-6809), `net/textproto` (GO-2026-6608), `encoding/xml` (GO-2026-6088), `encoding/asn1` (GO-2026-5972). The newest fix is in Go 1.26.11. **Action:** install the latest Go 1.26 patch release and rebuild; no code change is needed.
+- 11 more vulnerabilities exist in imported packages, but govulncheck found no path from this code to them.

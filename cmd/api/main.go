@@ -39,10 +39,20 @@ func main() {
 	authRequired := middleware.AuthRequired(authSvc)
 
 	r := gin.New()
-	r.Use(gin.Logger(), middleware.Recovery(), middleware.ErrorHandler())
+	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Fatalf("trusted proxies: %v", err)
+	}
+	r.Use(
+		gin.Logger(),
+		middleware.Recovery(),
+		middleware.ErrorHandler(),
+		middleware.SecurityHeaders(),
+		middleware.CORS(cfg.CORSAllowedOrigins),
+		middleware.RateLimit(100),
+	)
 	r.NoRoute(handler.RouteNotFound)
 	api := r.Group("/api/v1")
-	auth.RegisterRoutes(api, authRequired)
+	auth.RegisterRoutes(api, authRequired, middleware.RateLimit(5))
 	notes.RegisterRoutes(api.Group("", authRequired))
 	admin.RegisterRoutes(api.Group("/admin", authRequired, middleware.RequireRole("admin")))
 

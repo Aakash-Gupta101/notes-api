@@ -9,7 +9,7 @@ import (
 
 type NoteRepository interface {
 	Create(ctx context.Context, note *model.Note) error
-	List(ctx context.Context, userID uint, search string) ([]model.Note, error)
+	List(ctx context.Context, userID uint, search, sort string) ([]model.Note, error)
 	GetByID(ctx context.Context, id uint) (*model.Note, error)
 	Update(ctx context.Context, note *model.Note) error
 	Delete(ctx context.Context, id uint) error
@@ -38,8 +38,8 @@ func (s *NoteService) Create(ctx context.Context, userID uint, in NoteInput) (*m
 	return note, nil
 }
 
-func (s *NoteService) List(ctx context.Context, userID uint, search string) ([]model.Note, error) {
-	return s.repo.List(ctx, userID, strings.TrimSpace(search))
+func (s *NoteService) List(ctx context.Context, userID uint, search, sort string) ([]model.Note, error) {
+	return s.repo.List(ctx, userID, strings.TrimSpace(search), sort)
 }
 
 func (s *NoteService) Get(ctx context.Context, userID, id uint) (*model.Note, error) {
