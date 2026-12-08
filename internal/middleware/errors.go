@@ -20,9 +20,12 @@ func ErrorHandler() gin.HandlerFunc {
 		err := c.Errors.Last().Err
 
 		var appErr *response.AppError
+		var validationErr *model.ValidationError
 		switch {
 		case errors.As(err, &appErr):
 			c.JSON(appErr.Status, response.ErrorResponse{Code: appErr.Code, Message: appErr.Message, Details: appErr.Details})
+		case errors.As(err, &validationErr):
+			c.JSON(http.StatusBadRequest, response.ErrorResponse{Code: "validation_error", Message: "invalid input", Details: map[string]string{validationErr.Field: validationErr.Message}})
 		case errors.Is(err, model.ErrNotFound), errors.Is(err, model.ErrUserNotFound):
 			c.JSON(http.StatusNotFound, response.ErrorResponse{Code: "not_found", Message: err.Error()})
 		case errors.Is(err, model.ErrEmailTaken):

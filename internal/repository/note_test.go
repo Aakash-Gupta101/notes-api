@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 
@@ -109,4 +110,35 @@ func titles(notes []model.Note) []string {
 		out[i] = n.Title
 	}
 	return out
+}
+
+func TestNoteRepositoryCRUD(t *testing.T) {
+	db := newTestDB(t)
+	repo := NewNoteRepository(db)
+	ctx := context.Background()
+
+	note := &model.Note{UserID: 1, Title: "Learn Go", Priority: "high"}
+	if err := repo.Create(ctx, note); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	got, err := repo.GetByID(ctx, note.ID)
+	if err != nil || got.Title != "Learn Go" {
+		t.Fatalf("GetByID = %v, %v", got, err)
+	}
+	got.Title = "Learn Go well"
+	if err := repo.Update(ctx, got); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if again, _ := repo.GetByID(ctx, note.ID); again.Title != "Learn Go well" {
+		t.Errorf("title after update = %q", again.Title)
+	}
+	if err := repo.Delete(ctx, note.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if _, err := repo.GetByID(ctx, note.ID); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("GetByID after delete: err = %v", err)
+	}
+	if err := repo.Delete(ctx, note.ID); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("second delete: err = %v", err)
+	}
 }

@@ -78,3 +78,57 @@ func (r *fakeRefreshTokenRepo) DeleteByHash(ctx context.Context, hash string) er
 	delete(r.tokens, hash)
 	return nil
 }
+
+type fakeNoteRepo struct {
+	notes  map[uint]*model.Note
+	nextID uint
+}
+
+func newFakeNoteRepo(notes ...model.Note) *fakeNoteRepo {
+	r := &fakeNoteRepo{notes: map[uint]*model.Note{}, nextID: 1}
+	for _, n := range notes {
+		_ = r.Create(context.Background(), &n)
+	}
+	return r
+}
+
+func (r *fakeNoteRepo) Create(ctx context.Context, note *model.Note) error {
+	note.ID = r.nextID
+	r.nextID++
+	saved := *note
+	r.notes[note.ID] = &saved
+	return nil
+}
+
+func (r *fakeNoteRepo) List(ctx context.Context, userID uint, search, sort string) ([]model.Note, error) {
+	notes := []model.Note{}
+	for _, n := range r.notes {
+		if n.UserID == userID {
+			notes = append(notes, *n)
+		}
+	}
+	return notes, nil
+}
+
+func (r *fakeNoteRepo) GetByID(ctx context.Context, id uint) (*model.Note, error) {
+	note, ok := r.notes[id]
+	if !ok {
+		return nil, model.ErrNotFound
+	}
+	copied := *note
+	return &copied, nil
+}
+
+func (r *fakeNoteRepo) Update(ctx context.Context, note *model.Note) error {
+	saved := *note
+	r.notes[note.ID] = &saved
+	return nil
+}
+
+func (r *fakeNoteRepo) Delete(ctx context.Context, id uint) error {
+	if _, ok := r.notes[id]; !ok {
+		return model.ErrNotFound
+	}
+	delete(r.notes, id)
+	return nil
+}
