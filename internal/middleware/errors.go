@@ -2,16 +2,16 @@ package middleware
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 
 	"github.com/Aakash-Gupta101/notes-api/internal/model"
 	"github.com/Aakash-Gupta101/notes-api/pkg/response"
 )
 
-func ErrorHandler() gin.HandlerFunc {
+func ErrorHandler(log *zap.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()
 		if len(c.Errors) == 0 {
@@ -37,7 +37,7 @@ func ErrorHandler() gin.HandlerFunc {
 		case errors.Is(err, model.ErrInvalidCredentials):
 			c.JSON(http.StatusUnauthorized, response.ErrorResponse{Code: "invalid_credentials", Message: err.Error()})
 		default:
-			log.Printf("internal error: %v", err)
+			log.Error("internal error", zap.String("request_id", c.GetString(RequestIDKey)), zap.Error(err))
 			c.JSON(http.StatusInternalServerError, internalError)
 		}
 	}
